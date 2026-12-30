@@ -37,10 +37,12 @@ public final class Config {
      * @param name   название конфига
      * @param plugin плагин - владелец
      */
+    @SneakyThrows
     public Config(String name, Plugin plugin) {
         if (!(this.configFile = new File(plugin.getDataFolder(), name)).exists())
             plugin.saveResource(name, true);
-        config = YamlConfiguration.loadConfiguration(this.configFile);
+        config = new YamlConfiguration();
+        reload();
     }
 
     /**

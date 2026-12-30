@@ -1,7 +1,5 @@
 package ru.lowsk.guests.commands;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import ru.lowsk.guests.core.Guests;
@@ -27,15 +25,15 @@ public final class ReloadCommand extends AbstractCommand {
     /**
      * Сообщение при добавлении гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> configReloadMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ReloadCommand.config-reload-message");
+    protected static List<String> getConfigReloadMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ReloadCommand.config-reload-message");
+    }
     /**
      * Сообщение использования
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String myUsageMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.reload");
+    protected static String getMyUsageMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.reload");
+    }
 
     /**
      * Конструктор
@@ -61,16 +59,14 @@ public final class ReloadCommand extends AbstractCommand {
             return;
         }
 
-        Guests.getPluginData().getConfigDataBase().reload();
-        Debug.print(getConfigReloadMessage(), sender::sendMessage, Guests.getPluginData().getConfigDataBase().getConfigFile().getName());
-
-        Guests.getPluginData().getMainConfig().reload();
-        Debug.print(getConfigReloadMessage(), sender::sendMessage, Guests.getPluginData().getMainConfig().getConfigFile().getName());
-
-        Guests.getPluginData().getFormattingConfig().reload();
-        Debug.print(getConfigReloadMessage(), sender::sendMessage, Guests.getPluginData().getFormattingConfig().getConfigFile().getName());
-
-        Guests.getPluginData().getListenersConfig().reload();
-        Debug.print(getConfigReloadMessage(), sender::sendMessage, Guests.getPluginData().getListenersConfig().getConfigFile().getName());
+        try {
+            Guests.getPluginData().getInstance().loadSettings();
+            ru.lowsk.guests.data.InitEventsData.update();
+            for (String file : List.of("players.yml", "config.yml", "formatting.yml", "listeners.yml"))
+                Debug.print(getConfigReloadMessage(), sender::sendMessage, file);
+        } catch (Exception error) {
+            sender.sendMessage("Ошибка перезагрузки Guests. Проверьте консоль.");
+            Guests.getPluginData().getInstance().getLogger().log(java.util.logging.Level.SEVERE, "Reload failed", error);
+        }
     }
 }

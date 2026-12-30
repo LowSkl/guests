@@ -1,7 +1,5 @@
 package ru.lowsk.guests.listeners;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,9 +19,9 @@ public final class MessageOnJoin extends Template implements Listener {
     /**
      * Сообщение дс
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String onJoinMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("MessageOnJoin.on-join-message-to-guest");
+    protected static String getOnJoinMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("MessageOnJoin.on-join-message-to-guest");
+    }
 
     /**
      * Регистрирует заход на сервер

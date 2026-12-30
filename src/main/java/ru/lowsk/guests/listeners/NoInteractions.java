@@ -1,13 +1,13 @@
 package ru.lowsk.guests.listeners;
 
 import io.papermc.paper.event.player.PlayerItemFrameChangeEvent;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.*;
 import ru.lowsk.guests.core.DataBase;
 import ru.lowsk.guests.core.Guests;
@@ -17,14 +17,23 @@ import ru.lowsk.guests.core.Guests;
  *
  * @author lowsk
  */
-@NoArgsConstructor
 public final class NoInteractions extends Template implements Listener {
+    private final ConfigurationSection settings;
+
+    public NoInteractions(ConfigurationSection settings) {
+        this.settings = settings;
+    }
+
+    private boolean allow(String key) {
+        return settings.getBoolean("settings." + key, true);
+    }
+
     /**
      * Сообщение взаимодействия с блоком
      */
-    @Getter(lazy = true)
-    private static final String interactMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInteractions.on-interaction-message");
+    protected static String getInteractMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInteractions.on-interaction-message");
+    }
 
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
@@ -32,32 +41,30 @@ public final class NoInteractions extends Template implements Listener {
         if (!DataBase.isGuest(guest = event.getPlayer()))
             return;
 
-        Block point = event.getClickedBlock();
-        if (point == null)
+        Block block = event.getClickedBlock();
+        if (block == null) {
+            if (allow("allowAir")) return;
+        } else if (allows(event.getAction(), block.getType())) {
             return;
-
-        Material blockType = point.getType();
-        switch (event.getAction()) {
-            case LEFT_CLICK_BLOCK:
-                if (!blockType.asBlockType().isInteractable())
-                    return;
-            case PHYSICAL:
-                if (blockType.toString().contains("PRESSURE"))
-                    return;
-                break;
-            case RIGHT_CLICK_BLOCK:
-                if (!blockType.asBlockType().isInteractable() ||
-                        blockType.toString().contains("CHEST") ||
-                        blockType.toString().contains("LECTERN") ||
-                        blockType.toString().contains("BARREL") ||
-                        blockType.toString().contains("DOOR"))
-                    return;
         }
 
+        event.setCancelled(true);
         if (getInteractMessage() != null && !getInteractMessage().isEmpty())
             sendTemplate(getInteractMessage(), guest::sendMessage, false);
+    }
 
-        event.setCancelled(true);
+    boolean allows(Action action, Material type) {
+        String name = type.name();
+        if (action == Action.PHYSICAL)
+            return name.endsWith("_PRESSURE_PLATE") && allow("allowPressurePlates");
+        if (action == Action.RIGHT_CLICK_BLOCK) {
+            if (name.endsWith("_TRAPDOOR")) return allow("allowTrapdoors");
+            if (name.endsWith("_DOOR")) return allow("allowDoors");
+            if (name.equals("CHEST") || name.endsWith("_CHEST")) return allow("allowChests");
+            if (name.equals("BARREL")) return allow("allowBarrels");
+            if (name.equals("LECTERN")) return allow("allowLecterns");
+        }
+        return allow("allowOrdinaryBlocks") && !type.asBlockType().isInteractable();
     }
 
     @EventHandler

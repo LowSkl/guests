@@ -2,12 +2,13 @@ package ru.lowsk.guests.listeners;
 
 import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent;
 import io.papermc.paper.event.player.PlayerPickItemEvent;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import ru.lowsk.guests.core.DataBase;
@@ -18,21 +19,40 @@ import ru.lowsk.guests.core.Guests;
  *
  * @author lowsk
  */
-@NoArgsConstructor
 public final class NoInventoryChange extends Template implements Listener {
+    private final boolean blockDrag;
+    private final boolean blockSwap;
+
+    public NoInventoryChange(ConfigurationSection section) {
+        blockDrag = section.getBoolean("settings.blockDrag", true);
+        blockSwap = section.getBoolean("settings.blockSwap", false);
+    }
+
     /**
      * Сообщение взаимодействия с блоком
      */
-    @Getter(lazy = true)
-    private static final String changeMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInventoryChange.on-change-message");
+    protected static String getChangeMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInventoryChange.on-change-message");
+    }
 
     /**
      * Сообщение взаимодействия с exp
      */
-    @Getter(lazy = true)
-    private static final String expMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInventoryChange.on-exp-message");
+    protected static String getExpMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoInventoryChange.on-exp-message");
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (blockDrag && event.getWhoClicked() instanceof Player player && DataBase.isGuest(player))
+            event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        if (blockSwap && DataBase.isGuest(event.getPlayer()))
+            event.setCancelled(true);
+    }
 
     @EventHandler
     public void onSlot(InventoryClickEvent event) {

@@ -1,9 +1,7 @@
 package ru.lowsk.guests.core;
 
-import lombok.AccessLevel;
 import lombok.Getter;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.lowsk.guests.data.InitEventsData;
 import ru.lowsk.guests.data.PluginData;
@@ -16,7 +14,6 @@ import java.io.InputStreamReader;
 import java.util.List;
 import java.util.Objects;
 
-// PS: можно было сделать получение мета инфы через функции плагина, но уже похуй
 /**
  * Мейн плагина
  *
@@ -31,21 +28,21 @@ public final class Guests extends JavaPlugin {
     /**
      * Сообщение при загрузке плагина
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> loadedMessage =
-            pluginData.getFormattingConfig().getConfig().getStringList("Guests.loaded-message");
+    protected static List<String> getLoadedMessage() {
+        return pluginData.getFormattingConfig().getConfig().getStringList("Guests.loaded-message");
+    }
     /**
      * Сообщение при включении плагина
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> enabledMessage =
-            pluginData.getFormattingConfig().getConfig().getStringList("Guests.enabled-message");
+    protected static List<String> getEnabledMessage() {
+        return pluginData.getFormattingConfig().getConfig().getStringList("Guests.enabled-message");
+    }
     /**
      * Сообщение при выключении плагина
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> disabledMessage =
-            pluginData.getFormattingConfig().getConfig().getStringList("Guests.disabled-message");
+    protected static List<String> getDisabledMessage() {
+        return pluginData.getFormattingConfig().getConfig().getStringList("Guests.disabled-message");
+    }
     /**
      * Тута храним всю инфу сервера (сервер, плагин менеджер и тд)
      */
@@ -55,12 +52,11 @@ public final class Guests extends JavaPlugin {
     /**
      * До загрузки мира уже инициализируем конфиги и инстанс
      */
-    @Override
-    public void onLoad() {
+    public void loadSettings() throws java.sql.SQLException, java.io.IOException, org.bukkit.configuration.InvalidConfigurationException {
         if (!getDataFolder().exists())
             getDataFolder().mkdir();
 
-        pluginData = PluginData.builder()
+        PluginData next = PluginData.builder()
                 .instance(this)
                 .mainConfig(new Config("config.yml", this))
                 .formattingConfig(new Config("formatting.yml", this))
@@ -70,17 +66,21 @@ public final class Guests extends JavaPlugin {
                         new InputStreamReader(Objects.requireNonNull(getResource("plugin.yml"))))))
                 .build();
 
-        DataBase.update();
+        InitEventsData.validate(next.getListenersConfig().getConfig());
+        DataBase.update(next.getMainConfig().getConfig(), next.getConfigDataBase().getConfigFile().toPath());
+        pluginData = next;
 
         if (getLoadedMessage() != null && !getLoadedMessage().isEmpty())
             Debug.msg(getLoadedMessage(), Debug.LogLevel.INFO);
     }
 
-    /**
-     * На полной загрузке инициализируем все остальное
-     */
     @Override
     public void onEnable() {
+        try {
+            loadSettings();
+        } catch (Exception error) {
+            throw new IllegalStateException("Guests configuration failed", error);
+        }
         serverData = ServerData.builder()
                 .server(this.getServer())
                 .pluginManager(this.getServer().getPluginManager())
@@ -100,10 +100,11 @@ public final class Guests extends JavaPlugin {
     }
 
     /**
-     * Закрываем все, что нужно закрыть (иначе получим по ебалу)
+     * Освобождаем обработчики и соединение с базой данных.
      */
     @Override
     public void onDisable() {
+        if (pluginData == null) return;
         if (getDisabledMessage() != null && !getDisabledMessage().isEmpty())
             Debug.msg(getDisabledMessage(), Debug.LogLevel.INFO);
 

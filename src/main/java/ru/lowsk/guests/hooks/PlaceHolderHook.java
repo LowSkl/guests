@@ -13,15 +13,15 @@ public final class PlaceHolderHook extends PlaceholderExpansion {
     /**
      * Плейсхолдер гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String onRequestFromGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("PlaceHolderHook.on-guest-placeholder-message");
+    protected static String getOnRequestFromGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("PlaceHolderHook.on-guest-placeholder-message");
+    }
     /**
      * Плейсхолдер гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String onRequestToGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("PlaceHolderHook.to-guest-placeholder-message");
+    protected static String getOnRequestToGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("PlaceHolderHook.to-guest-placeholder-message");
+    }
     /**
      * Имя
      */

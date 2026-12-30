@@ -1,7 +1,5 @@
 package ru.lowsk.guests.commands;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -11,9 +9,6 @@ import ru.lowsk.guests.core.Guests;
 import ru.lowsk.guests.utils.Debug;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * Команда помощи и доброты
@@ -33,33 +28,33 @@ public final class ModeCommand extends AbstractCommand {
     /**
      * Сообщение при добавлении гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String myUsageMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.mode");
+    protected static String getMyUsageMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.mode");
+    }
     /**
      * Сообщение при добавлении гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> setGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.set-guest-message");
+    protected static List<String> getSetGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.set-guest-message");
+    }
     /**
      * Сообщение при удалении гостя
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> removeGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.remove-guest-message");
+    protected static List<String> getRemoveGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.remove-guest-message");
+    }
     /**
      * Сообщение если человек уже гость
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> alreadyGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.already-guest-message");
+    protected static List<String> getAlreadyGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.already-guest-message");
+    }
     /**
      * Сообщение если человек уже не гость
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> alreadyNotGuestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.already-not-guest-message");
+    protected static List<String> getAlreadyNotGuestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("ModeCommand.already-not-guest-message");
+    }
     /**
      * Конструктор
      *
@@ -79,54 +74,36 @@ public final class ModeCommand extends AbstractCommand {
      */
     @Override
     public void execute(CommandSender sender, Command command, String label, String[] args) {
-        if (!this.hasPermission()) {
-            Debug.print(getNoPermissionsMessage(), sender::sendMessage);
-            return;
-        }
-
-        if (args.length < 3) {
+        if (args.length < 3 || !(args[1].equals("set") || args[1].equals("remove"))) {
             sendUsage();
             return;
         }
-
-        switch (args[1]) {
-            case "set" -> {
-                for (int i = 2; i < args.length; ++i) {
-                    if (!this.hasPermission("set")) {
-                        Debug.print(getNoPermissionsMessage(), sender::sendMessage);
-                        return;
-                    }
-
-                    if (DataBase.isGuest(args[i]))
-                        Debug.print(getAlreadyGuestMessage(), sender::sendMessage, args[i]);
-                    else {
-                        DataBase.delPlayer(args[i]);
-                        Debug.print(getSetGuestMessage(), sender::sendMessage, args[i]);
-                    }
+        if (!hasPermission(args[1])) {
+            Debug.print(getNoPermissionsMessage(), sender::sendMessage);
+            return;
+        }
+        boolean guest = args[1].equals("set");
+        for (int i = 2; i < args.length; i++) {
+            String name = args[i];
+            try {
+                if (!DataBase.setGuest(name, guest)) {
+                    Debug.print(guest ? getAlreadyGuestMessage() : getAlreadyNotGuestMessage(), sender::sendMessage, name);
+                    continue;
                 }
+            } catch (Exception error) {
+                Guests.getPluginData().getInstance().getLogger().log(java.util.logging.Level.SEVERE,
+                        "Ошибка сохранения списка игроков", error);
+                sender.sendMessage("Не удалось сохранить статус " + name);
+                continue;
             }
-            case "remove" -> {
-                if (!this.hasPermission("remove")) {
-                    Debug.print(getNoPermissionsMessage(), sender::sendMessage);
-                    return;
-                }
-
-                for (int i = 2; i < args.length; ++i) {
-                    if (!DataBase.isGuest(args[i]))
-                        Debug.print(getAlreadyNotGuestMessage(), sender::sendMessage, args[i]);
-                    else {
-                        Player guest;
-                        if ((guest = Bukkit.getPlayerExact(args[i])) != null) {
-                            guest.setCollidable(true);
-                            guest.teleport(Objects.requireNonNull(Bukkit.getWorld("world")).getSpawnLocation());
-                        }
-
-                        DataBase.addPlayer(args[i]);
-                        Debug.print(getRemoveGuestMessage(), sender::sendMessage, args[i]);
-                    }
-                }
+            Player player = Bukkit.getPlayerExact(name);
+            if (player != null && !guest) {
+                player.setCollidable(true);
+                var world = Bukkit.getWorld("world");
+                if (world == null) world = Bukkit.getWorlds().getFirst();
+                player.teleport(world.getSpawnLocation());
             }
-            default -> sendUsage();
+            Debug.print(guest ? getSetGuestMessage() : getRemoveGuestMessage(), sender::sendMessage, name);
         }
     }
 }

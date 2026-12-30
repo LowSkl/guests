@@ -1,217 +1,125 @@
 package ru.lowsk.guests.core;
 
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.SneakyThrows;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.configuration.InvalidConfigurationException;
 
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
+import java.sql.SQLException;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
-/**
- * Хуйня бд
- *
- * @author lowsk
- */
 public final class DataBase {
-    /**
-     * Метод базы данных
-     */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String method = Guests.getPluginData().getMainConfig().getConfig().getString("method");
-
-    /**
-     * Адресс бд
-     */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String address = Guests.getPluginData().getMainConfig().getConfig().getString("address");
-
-    /**
-     * Имя бд
-     */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String name = Guests.getPluginData().getMainConfig().getConfig().getString("name");
-
-    /**
-     * Имя юзера
-     */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String userName = Guests.getPluginData().getMainConfig().getConfig().getString("user-name");
-
-    /**
-     * Пароль юзера
-     */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String userPassword = Guests.getPluginData().getMainConfig().getConfig().getString("user-password");
-    private static final HashMap<String, Boolean> guestsCache = new HashMap<>();
-    /**
-     * Коннект к бд
-     */
-    @Getter
+    private static volatile Set<String> allowed = Set.of();
     private static Connection connection;
+    private static Path yamlFile;
+    private static String loadedYaml;
 
-    /**
-     * Обновить инфу о бд
-     */
-    @SneakyThrows
-    public static void update() {
-        switch (getMethod().toUpperCase()) {
-            case "MYSQL" -> {
-                Class.forName("com.mysql.jdbc.Driver");
-                connection = DriverManager.getConnection(String.format("jdbc:mysql://%s/%s?autoReconnect=true", getAddress(), getName()), getUserName(), getUserPassword());
-                createTable();
+    public static void update(FileConfiguration settings, Path file) throws SQLException, IOException, InvalidConfigurationException {
+        String method = settings.getString("method", "YAML").toUpperCase(Locale.ROOT);
+        String name = settings.getString("name", "players");
+        Connection next = switch (method) {
+            case "YAML" -> null;
+            case "SQLITE" -> DriverManager.getConnection("jdbc:sqlite:" + file.resolveSibling(name + ".db"));
+            case "MYSQL" -> DriverManager.getConnection("jdbc:mysql://" + settings.getString("address") + "/" + name,
+                    settings.getString("user-name"), settings.getString("user-password"));
+            default -> throw new IllegalArgumentException("Unknown database method: " + method);
+        };
+        TreeSet<String> names = new TreeSet<>();
+        String snapshot = null;
+        if (next == null) {
+            YamlConfiguration players = new YamlConfiguration();
+            snapshot = Files.readString(file);
+            players.loadFromString(snapshot);
+            if (!players.isList("AllowedPlayers"))
+                throw new IllegalArgumentException("Missing AllowedPlayers list");
+            for (String player : players.getStringList("AllowedPlayers"))
+                names.add(player.toLowerCase(Locale.ROOT));
+        } else {
+            try (var statement = next.createStatement()) {
+                statement.executeUpdate("CREATE TABLE IF NOT EXISTS players (name TEXT NOT NULL)");
+                try (var rows = statement.executeQuery("SELECT name FROM players")) {
+                    while (rows.next()) names.add(rows.getString(1).toLowerCase(Locale.ROOT));
+                }
+            } catch (SQLException error) {
+                next.close();
+                throw error;
             }
-            case "SQLITE" -> {
-                connection = DriverManager.getConnection(String.format("jdbc:sqlite://%s%s%s.db",
-                        Guests.getPluginData().getInstance().getDataFolder().getAbsolutePath(), File.separator, getName()));
-                createTable();
+        }
+        closeConnection();
+        connection = next;
+        yamlFile = file;
+        loadedYaml = snapshot;
+        allowed = Set.copyOf(names);
+    }
+
+    private static void closeConnection() {
+        if (connection != null) {
+            try {
+                connection.close();
+            } catch (SQLException error) {
+                Guests.getPluginData().getInstance().getLogger().warning(error.getMessage());
             }
-            default -> {
-            }
+            connection = null;
         }
     }
 
-    /**
-     * Создание таблицы
-     */
-    @SneakyThrows
-    private static void createTable() {
-        connection.createStatement().execute("CREATE TABLE IF NOT EXISTS players (name TEXT NOT NULL);");
-    }
-
-    /**
-     * Закрытие соединения
-     */
-    @SneakyThrows
     public static void close() {
-        if (connection != null && !connection.isClosed())
-            connection.close();
-        guestsCache.clear();
+        closeConnection();
+        loadedYaml = null;
+        allowed = Set.of();
     }
 
-    /**
-     * Добавление игрока
-     */
-    @SneakyThrows
-    public static void addPlayer(Player player) {
-        String lPlayerName = player.getName().toLowerCase();
-        switch (getMethod().toUpperCase()) {
-            case "MYSQL", "SQLITE" ->
-                    connection.createStatement().execute(String.format("INSERT INTO players (name) VALUES ('%s');", lPlayerName));
-            case "YAML" -> {
-                List<String> players = Guests.getPluginData().getConfigDataBase().getConfig().getStringList("AllowedPlayers");
-                players.add(lPlayerName);
-                Guests.getPluginData().getConfigDataBase().getConfig().set("AllowedPlayers", players);
-                Guests.getPluginData().getConfigDataBase().reload();
+    public static boolean setGuest(String player, boolean guest) throws SQLException, IOException {
+        String name = player.toLowerCase(Locale.ROOT);
+        if (connection == null && !Files.readString(yamlFile).equals(loadedYaml))
+            throw new IOException("players.yml changed on disk. Run /gs reload before editing.");
+        TreeSet<String> updated = new TreeSet<>(allowed);
+        boolean changed = guest ? updated.remove(name) : updated.add(name);
+        if (!changed) return false;
+
+        if (connection == null) {
+            YamlConfiguration data = new YamlConfiguration();
+            try {
+                data.loadFromString(loadedYaml);
+            } catch (InvalidConfigurationException error) {
+                throw new IOException(error);
+            }
+            data.set("AllowedPlayers", java.util.List.copyOf(updated));
+            Path temp = Files.createTempFile(yamlFile.getParent(), "players", ".tmp");
+            try {
+                String saved = data.saveToString();
+                Files.writeString(temp, saved);
+                if (!Files.readString(yamlFile).equals(loadedYaml))
+                    throw new IOException("players.yml changed while saving. Run /gs reload.");
+                Files.move(temp, yamlFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                loadedYaml = saved;
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        } else {
+            String sql = guest ? "DELETE FROM players WHERE LOWER(name) = ?" : "INSERT INTO players (name) VALUES (?)";
+            try (var statement = connection.prepareStatement(sql)) {
+                statement.setString(1, name);
+                statement.executeUpdate();
             }
         }
-        if (guestsCache.containsKey(lPlayerName))
-            guestsCache.replace(lPlayerName, false);
+        allowed = Set.copyOf(updated);
+        return true;
     }
 
-    /**
-     * Добавление игрока
-     */
-    @SneakyThrows
-    public static void addPlayer(String playerName) {
-        String lPlayerName = playerName.toLowerCase();
-        switch (getMethod().toUpperCase()) {
-            case "MYSQL", "SQLITE" ->
-                    connection.createStatement().execute(String.format("INSERT INTO players (name) VALUES ('%s');", lPlayerName));
-            case "YAML" -> {
-                List<String> players = Guests.getPluginData().getConfigDataBase().getConfig().getStringList("AllowedPlayers");
-                players.add(lPlayerName);
-                Guests.getPluginData().getConfigDataBase().getConfig().set("AllowedPlayers", players);
-                Guests.getPluginData().getConfigDataBase().reload();
-            }
-        }
-        if (guestsCache.containsKey(lPlayerName))
-            guestsCache.replace(lPlayerName, false);
-    }
-
-    /**
-     * Удаление игрока
-     */
-    @SneakyThrows
-    public static void delPlayer(Player player) {
-        String lPlayerName = player.getName().toLowerCase();
-        switch (getMethod().toUpperCase()) {
-            case "MYSQL", "SQLITE" ->
-                    connection.createStatement().execute(String.format("DELETE FROM players WHERE name = '%s';", lPlayerName));
-            case "YAML" -> {
-                List<String> players = Guests.getPluginData().getConfigDataBase().getConfig().getStringList("AllowedPlayers");
-                players.remove(lPlayerName);
-                Guests.getPluginData().getConfigDataBase().getConfig().set("AllowedPlayers", players);
-                Guests.getPluginData().getConfigDataBase().reload();
-            }
-        }
-        if (guestsCache.containsKey(lPlayerName))
-            guestsCache.replace(lPlayerName, true);
-    }
-
-    /**
-     * Удаление игрока
-     */
-    @SneakyThrows
-    public static void delPlayer(String playerName) {
-        String lPlayerName = playerName.toLowerCase();
-        switch (getMethod().toUpperCase()) {
-            case "MYSQL", "SQLITE" ->
-                    connection.createStatement().execute(String.format("DELETE FROM players WHERE name = '%s';", lPlayerName));
-            case "YAML" -> {
-                List<String> players = Guests.getPluginData().getConfigDataBase().getConfig().getStringList("AllowedPlayers");
-                players.remove(lPlayerName);
-                Guests.getPluginData().getConfigDataBase().getConfig().set("AllowedPlayers", players);
-                Guests.getPluginData().getConfigDataBase().reload();
-            }
-        }
-        if (guestsCache.containsKey(lPlayerName))
-            guestsCache.replace(lPlayerName, true);
-    }
-
-    /**
-     * Получение
-     */
-    @SneakyThrows
     public static boolean isGuest(Player player) {
-        String lPlayerName = player.getName().toLowerCase();
-        if (guestsCache.containsKey(lPlayerName))
-            return guestsCache.get(lPlayerName);
-        else {
-            boolean guest = switch (getMethod().toUpperCase()) {
-                case "MYSQL", "SQLITE" ->
-                        !connection.createStatement().executeQuery(String.format("SELECT * FROM players WHERE name = '%s';", lPlayerName)).next();
-                case "YAML" ->
-                        !Objects.requireNonNull(Guests.getPluginData().getConfigDataBase().getConfig().getList("AllowedPlayers")).contains(lPlayerName);
-                default -> true;
-            };
-            guestsCache.put(lPlayerName, guest);
-            return guest;
-        }
+        return isGuest(player.getName());
     }
 
-    /**
-     * Получение
-     */
-    @SneakyThrows
-    public static boolean isGuest(String playerName) {
-        String lPlayerName = playerName.toLowerCase();
-        if (guestsCache.containsKey(lPlayerName))
-            return guestsCache.get(lPlayerName);
-        else {
-            boolean guest = switch (getMethod().toUpperCase()) {
-                case "MYSQL", "SQLITE" ->
-                        connection.createStatement().execute(String.format("SELECT * FROM players WHERE name = '%s';", lPlayerName));
-                case "YAML" ->
-                        !Objects.requireNonNull(Guests.getPluginData().getConfigDataBase().getConfig().getList("AllowedPlayers")).contains(lPlayerName);
-                default -> true;
-            };
-            guestsCache.put(lPlayerName, guest);
-            return guest;
-        }
+    public static boolean isGuest(String player) {
+        return !allowed.contains(player.toLowerCase(Locale.ROOT));
     }
 }

@@ -1,6 +1,5 @@
 package ru.lowsk.guests.utils;
 
-import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -27,9 +26,9 @@ public final class Debug {
     /**
      * Префикс плагина
      */
-    @Getter(lazy = true)
-    private static final String prefix =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("Debug.prefix");
+    protected static String getPrefix() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("Debug.prefix");
+    }
 
     /**
      * Отправить сообщение в консоль (и лог файл)

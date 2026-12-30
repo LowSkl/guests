@@ -1,9 +1,7 @@
 package ru.lowsk.guests.listeners;
 
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,14 +16,19 @@ import ru.lowsk.guests.core.Guests;
  *
  * @author lowsk
  */
-@NoArgsConstructor
 public final class CancelHits extends Template implements Listener {
+    private final boolean blockProjectiles;
+
+    public CancelHits(ConfigurationSection section) {
+        blockProjectiles = section.getBoolean("settings.blockProjectiles", false);
+    }
+
     /**
      * Сообщение атаки
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String onAttackMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("CancelHits.on-entity-attack");
+    protected static String getOnAttackMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("CancelHits.on-entity-attack");
+    }
 
     @EventHandler
     public void onEntityAttack(PrePlayerAttackEntityEvent event) {
@@ -52,6 +55,12 @@ public final class CancelHits extends Template implements Listener {
             sendTemplate(getOnAttackMessage(), guest::sendMessage, false);
 
         event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onProjectile(org.bukkit.event.entity.ProjectileLaunchEvent event) {
+        if (blockProjectiles && event.getEntity().getShooter() instanceof Player player && DataBase.isGuest(player))
+            event.setCancelled(true);
     }
 
     @EventHandler

@@ -8,7 +8,7 @@ import ru.lowsk.guests.core.Guests;
 import ru.lowsk.guests.utils.FastParser;
 import ru.lowsk.guests.utils.Misc;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /**

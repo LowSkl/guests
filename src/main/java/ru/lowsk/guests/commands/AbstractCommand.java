@@ -23,15 +23,15 @@ public abstract class AbstractCommand {
     /**
      * Сообщение если нет прав
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String noPermissionsMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("Error.no-permissions-message");
+    protected static String getNoPermissionsMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("Error.no-permissions-message");
+    }
     /**
      * Сообщение использования
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> usageMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("AbstractCommand.usage-message");
+    protected static List<String> getUsageMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("AbstractCommand.usage-message");
+    }
     /**
      * Отправитель
      */
@@ -53,7 +53,7 @@ public abstract class AbstractCommand {
      */
     @Getter(lazy = true, value = AccessLevel.PROTECTED)
     private final String permission =
-            Guests.getPluginData().getBackendPluginInfo().getConfigurationSection("permissions.guests").getString(name);
+            "guests." + name;
     /**
      * Доп права
      */
@@ -77,6 +77,7 @@ public abstract class AbstractCommand {
      */
     public boolean hasPermission() {
         return this.sender.isOp() ||
+                this.sender.hasPermission("guests.admin") ||
                 this.sender.hasPermission("admin") ||
                 this.sender.hasPermission(this.getPermission()) ||
                 this.sender instanceof ConsoleCommandSender ||
@@ -90,9 +91,10 @@ public abstract class AbstractCommand {
      * @return у отправителя они есть?
      */
     public boolean hasPermission(String sub) {
-        String permission = this.permission + "." + sub;
+        String permission = this.getPermission() + "." + sub;
 
         return this.sender.isOp() ||
+                this.sender.hasPermission("guests.admin") ||
                 this.sender.hasPermission("admin") ||
                 this.sender.hasPermission(permission) ||
                 this.sender instanceof ConsoleCommandSender ||

@@ -1,7 +1,5 @@
 package ru.lowsk.guests.commands;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import ru.lowsk.guests.core.Guests;
@@ -27,15 +25,15 @@ public final class HelpCommand extends AbstractCommand {
     /**
      * The help messages
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final Map<String, Object> helpMessages =
-            Guests.getPluginData().getFormattingConfig().getConfig().getConfigurationSection("Help").getValues(false);
+    protected static Map<String, Object> getHelpMessages() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getConfigurationSection("Help").getValues(false);
+    }
     /**
      * Сообщение об использовании
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String myUsageMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.help");
+    protected static String getMyUsageMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("Help.help");
+    }
 
     /**
      * Конструктор
@@ -62,7 +60,7 @@ public final class HelpCommand extends AbstractCommand {
         }
 
         getHelpMessages().forEach((key, value) -> {
-            if (this.hasPermission(String.format("guests.%s", key)))
+            if (sender.hasPermission("guests." + key))
                 Debug.print(value.toString(), sender::sendMessage);
         });
     }

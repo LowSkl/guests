@@ -1,7 +1,5 @@
 package ru.lowsk.guests.listeners;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,23 +20,23 @@ public final class NoBlockInteraction extends Template implements Listener {
     /**
      * Сообщение сбора блока
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String harvestMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-harvest-message");
+    protected static String getHarvestMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-harvest-message");
+    }
 
     /**
      * Сообщение разрушения блока
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String breakMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-break-message");
+    protected static String getBreakMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-break-message");
+    }
 
     /**
      * Сообщение установки блока
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String placeMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-place-message");
+    protected static String getPlaceMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("NoBlockInteraction.on-place-message");
+    }
 
     @EventHandler
     public void onHarvest(PlayerHarvestBlockEvent event) {

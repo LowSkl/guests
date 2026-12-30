@@ -2,20 +2,21 @@ name: guests
 version: '${project.version}-r${maven.build.timestamp}'
 main: ru.lowsk.guests.core.Guests
 prefix: ""
-api-version: '1.21'
+api-version: '26.3'
 author: lowsk
-description: Плагин для нашего сервачОЧКА
-website: https://discord.gg/gGJ5eXZfEp
+description: Гостевой режим с настраиваемыми ограничениями и списком допущенных игроков
+website: https://github.com/ahsaPv/Guests
 softdepend: [PlaceholderAPI]
 
 commands:
   guests:
     description: Управление плагином
     permission: guests.help
-    usage: /guests help
+    usage: |
+           /guests help
            /guests reload
-           /guests set <player>
-           /guests remove <player>
+           /guests mode set <player>
+           /guests mode remove <player>
     aliases: [gs]
 
 permissions:

@@ -1,7 +1,5 @@
 package ru.lowsk.guests.listeners;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -25,16 +23,16 @@ public final class AdventureOnJoin extends Template implements Listener {
     /**
      * Сообщение ГМ
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> GMSetMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("AdventureOnJoin.gm-set-message");
+    protected static List<String> getGMSetMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("AdventureOnJoin.gm-set-message");
+    }
 
     /**
      * Сообщение дс
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final String onJoinMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getString("AdventureOnJoin.on-join-message");
+    protected static String getOnJoinMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getString("AdventureOnJoin.on-join-message");
+    }
 
     /**
      * Регистрирует заход на сервер

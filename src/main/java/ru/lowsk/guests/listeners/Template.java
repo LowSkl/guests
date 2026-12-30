@@ -1,7 +1,5 @@
 package ru.lowsk.guests.listeners;
 
-import lombok.AccessLevel;
-import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import ru.lowsk.guests.core.Guests;
 import ru.lowsk.guests.utils.Debug;
@@ -15,15 +13,15 @@ public abstract class Template {
     /**
      * Шаблон
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final List<String> templateMessage =
-            Guests.getPluginData().getFormattingConfig().getConfig().getStringList("Template.template-message");
+    protected static List<String> getTemplateMessage() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getStringList("Template.template-message");
+    }
     /**
      * Шаблон
      */
-    @Getter(lazy = true, value = AccessLevel.PROTECTED)
-    private static final long timer =
-            Guests.getPluginData().getFormattingConfig().getConfig().getLong("Template.send-per-messages");
+    protected static long getTimer() {
+        return Guests.getPluginData().getFormattingConfig().getConfig().getLong("Template.send-per-messages");
+    }
     private Instant lastSentTime = Instant.now();
 
     /**
