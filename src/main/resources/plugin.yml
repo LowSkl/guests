@@ -5,7 +5,7 @@ prefix: ""
 api-version: '26.3'
 author: lowsk
 description: Гостевой режим с настраиваемыми ограничениями и списком допущенных игроков
-website: https://github.com/ahsaPv/Guests
+website: https://discord.gg/3UMTQ4WhsE
 softdepend: [PlaceholderAPI]
 
 commands:
