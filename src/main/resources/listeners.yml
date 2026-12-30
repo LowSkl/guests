@@ -1,0 +1,57 @@
+# Каждый раздел можно отключить через enableListener или удалить.
+# После редактирования выполните /gs reload. Настройки входа применятся при следующем входе.
+
+# Переводить гостей в Adventure при входе, а допущенных игроков из Adventure в Survival.
+AdventureOnJoin:
+  enableListener: false
+
+# Запретить ломать и ставить блоки, собирать урожай.
+NoBlockInteraction:
+  enableListener: true
+
+# true разрешает действие со стороны Guests. Правила мира и приват сохраняют приоритет.
+NoInteractions:
+  enableListener: true
+  settings:
+    allowDoors: true
+    allowTrapdoors: true
+    allowChests: true
+    allowBarrels: true
+    allowLecterns: true       # Читать книгу. Забрать её нельзя.
+    allowPressurePlates: true
+    allowAir: true            # Использование предмета в воздухе
+    allowOrdinaryBlocks: true # Клики по блокам без собственного действия
+
+# Запретить выбор гостя целью, ограничить появление фантомов и работу спавнеров испытаний.
+CancelMobsEvents:
+  enableListener: true
+
+# Блокировать клики во всех инвентарях, выброс, подбор предметов и опыта.
+# Оставьте включённым для просмотра сундуков и бочек без переноса вещей.
+NoInventoryChange:
+  enableListener: true
+  settings:
+    blockDrag: true           # Перетаскивание по слотам
+    blockSwap: false          # Смена рук клавишей F вне окна инвентаря
+
+# Подавлять срабатывание скалка, когда рядом только гости.
+CancelSculkMechanics:
+  enableListener: true
+
+# Отменять атаки в ближнем бою и урон по гостю.
+CancelHits:
+  enableListener: true
+  settings:
+    blockProjectiles: false   # Запретить выстрелы и броски
+
+# Приветствовать гостя при входе.
+MessageOnJoin:
+  enableListener: true
+
+# Отключать коллизию гостя при входе.
+RemoveCollision:
+  enableListener: true
+
+# Отключать изменение уровня голода.
+NoHunger:
+  enableListener: true

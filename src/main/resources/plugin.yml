@@ -1,0 +1,49 @@
+name: guests
+version: '${project.version}-r${maven.build.timestamp}'
+main: ru.lowsk.guests.core.Guests
+prefix: ""
+api-version: '26.4.1'
+author: lowsk
+description: Гостевой режим с настраиваемыми ограничениями и списком допущенных игроков
+website: https://github.com/ahsaPv/Guests
+softdepend: [PlaceholderAPI]
+
+commands:
+  guests:
+    description: Управление плагином
+    permission: guests.help
+    usage: |
+           /guests help
+           /guests reload
+           /guests mode set <player>
+           /guests mode remove <player>
+    aliases: [gs]
+
+permissions:
+  guests.admin:
+    description: Позволит использовать все команды
+    default: op
+    children:
+      guests.help: true
+      guests.reload: true
+      guests.mode: true
+      guests.mode.set: true
+      guests.mode.remove: true
+  guests.help:
+    description: Позволит использовать help
+    default: op
+  guests.reload:
+    description: Позволит перезагружать конфиги
+    default: op
+  guests.mode:
+    description: Позволит менять режим игрока
+    default: op
+    children:
+      guests.mode.set: true
+      guests.mode.remove: true
+  guests.mode.set:
+    description: Позволит менять режим игрока на гостя
+    default: op
+  guests.mode.remove:
+    description: Позволит менять режим гостя на игрока
+    default: op
