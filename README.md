@@ -1,7 +1,5 @@
 # Guests
 
-Форк [LowSkl/guests](https://github.com/LowSkl/guests). Исходный автор — [LowSkl](https://github.com/LowSkl) (lowsk). В этой версии добавлены поддержка Paper 26.3–26.4.1, настройки взаимодействий и защита списка игроков при сохранении.
-
 Гостевой режим для **Paper 26.3, 26.4 и 26.4.1** и **Java 25**. Новый игрок может осмотреть сервер, открыть дверь, посмотреть содержимое сундука или бочки и прочитать книгу на кафедре. Когда администратор одобрит заявку, игрок получит обычный доступ.
 
 [Скачать JAR](https://github.com/ahsaPv/Guests/releases/latest) · [Настройки механик](src/main/resources/listeners.yml) · [Сообщения](src/main/resources/formatting.yml)
