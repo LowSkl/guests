@@ -2,7 +2,7 @@ name: guests
 version: '${project.version}-r${maven.build.timestamp}'
 main: ru.lowsk.guests.core.Guests
 prefix: ""
-api-version: '26.4.1'
+api-version: '26.3'
 author: lowsk
 description: Гостевой режим с настраиваемыми ограничениями и списком допущенных игроков
 website: https://github.com/ahsaPv/Guests
